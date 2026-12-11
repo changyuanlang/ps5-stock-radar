@@ -3,30 +3,53 @@ import os
 import requests
 from datetime import datetime
 
-# PS5 台灣補貨監控
-SHOPS = {
-    "Sony Store": "https://store.sony.com.tw/",
-    "PChome": "https://24h.pchome.com.tw/",
-    "momo": "https://www.momoshop.com.tw/",
-    "Yahoo購物": "https://tw.buy.yahoo.com/",
-}
+def send_line_message(message):
+    token = os.getenv("LINE_CHANNEL_ACCESS_TOKEN")
+    user_id = os.getenv("LINE_USER_ID")
 
-KEYWORDS = ["PS5 Slim 光碟版", "PS5 光碟版"]
+    if not token or not user_id:
+        print("錯誤：找不到 LINE Secrets")
+        return False
 
-def check_stock():
-    print("PS5 庫存監控啟動")
-    print("檢查時間：", datetime.now())
+    url = "https://api.line.me/v2/bot/message/push"
 
-    for shop, url in SHOPS.items():
-        try:
-            response = requests.get(
-                url,
-                timeout=15,
-                headers={"User-Agent": "Mozilla/5.0"}
-            )
-            print(shop, response.status_code, url)
-        except Exception as error:
-            print(shop, "檢查失敗：", error)
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json"
+    }
+
+    data = {
+        "to": user_id,
+        "messages": [
+            {
+                "type": "text",
+                "text": message
+            }
+        ]
+    }
+
+    response = requests.post(
+        url,
+        headers=headers,
+        json=data,
+        timeout=20
+    )
+
+    print("LINE 回應狀態：", response.status_code)
+    print("LINE 回應內容：", response.text)
+
+    return response.status_code == 200
+
 
 if __name__ == "__main__":
-    check_stock()
+    print("PS5 補貨雷達啟動")
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    success = send_line_message(
+        f"🎮 PS5 補貨雷達測試成功！\n測試時間：{now}\nLINE 通知功能已連線。"
+    )
+
+    if success:
+        print("LINE 測試訊息發送成功")
+    else:
+        print("LINE 測試失敗，請檢查設定")
